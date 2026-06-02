@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}New Product Task · marketing-ai-copilot{% endblock %}
+
+{% block content %}
+  <div class="pagehead">
+    <div>
+      <h1>New Product Task</h1>
+      <p class="muted">Минимальные поля для старта генерации: SKU и Title.</p>
+    </div>
+    <div>
+      <a class="btn secondary" href="/products">Back</a>
+    </div>
+  </div>
+
+  <form class="card form" method="post" action="/products/new">
+    <div class="form-row">
+      <label>SKU *</label>
+      <input name="sku" required placeholder="e.g. SKU-123" />
+    </div>
+
+    <div class="form-row">
+      <label>Title *</label>
+      <input name="title" required placeholder="Название товара" />
+    </div>
+
+    <div class="form-row">
+      <label>Brand / Line</label>
+      <input name="brand" placeholder="Бренд / линейка" />
+    </div>
+
+    <div class="form-row">
+      <label>Form</label>
+      <input name="form" placeholder="Капсулы / порошок / жидкость..." />
+    </div>
+
+    <div class="form-row">
+      <label>Ingredients (из брифа)</label>
+      <textarea name="ingredients" rows="4" placeholder="Состав/компоненты из брифа"></textarea>
+    </div>
+
+    <div class="form-row">
+      <label>Competitor links (опционально)</label>
+      <textarea name="competitor_links" rows="3" placeholder="Ссылки, по одной в строке"></textarea>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn" type="submit">Create</button>
+      <a class="btn secondary" href="/products">Cancel</a>
+    </div>
+  </form>
+{% endblock %}
+

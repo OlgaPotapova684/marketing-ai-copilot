@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Upload reviews CSV · marketing-ai-copilot{% endblock %}
+
+{% block content %}
+  <div class="pagehead">
+    <div>
+      <h1>Upload reviews CSV</h1>
+      <p class="muted">Ожидаемые колонки: <code>text</code>, <code>rating</code>, <code>date</code>, <code>sku</code> (минимум: text).</p>
+    </div>
+    <div>
+      <a class="btn secondary" href="/reviews">Back</a>
+    </div>
+  </div>
+
+  <form class="card form" method="post" action="/reviews/new" enctype="multipart/form-data">
+    <div class="form-row">
+      <label>SKU (опционально)</label>
+      <input name="sku" placeholder="Если CSV общий — можно оставить пустым" />
+    </div>
+
+    <div class="form-row">
+      <label>CSV file *</label>
+      <input type="file" name="file" accept=".csv,text/csv" required />
+    </div>
+
+    <div class="form-actions">
+      <button class="btn" type="submit">Upload</button>
+      <a class="btn secondary" href="/reviews">Cancel</a>
+    </div>
+  </form>
+{% endblock %}
+

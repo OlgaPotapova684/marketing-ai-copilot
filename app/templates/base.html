@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{% block title %}marketing-ai-copilot{% endblock %}</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container">
+        <div class="brand">
+          <a href="/">marketing-ai-copilot</a>
+        </div>
+        <nav class="nav">
+          <a href="/">Home</a>
+          <a href="/products">Product Tasks</a>
+          <a href="/reviews">Reviews</a>
+          <a href="/stats">Stats</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      {% block content %}{% endblock %}
+    </main>
+  </body>
+</html>
+

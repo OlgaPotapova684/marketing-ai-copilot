@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Product Tasks · marketing-ai-copilot{% endblock %}
+
+{% block content %}
+  <div class="pagehead">
+    <div>
+      <h1>Product Tasks</h1>
+      <p class="muted">Задачи на карточку товара (SKU) и их статусы.</p>
+    </div>
+    <div>
+      <form method="post" action="/products/export" style="display:inline;" onsubmit="return confirm('Export all approved to data/?')">
+        <button class="btn secondary" type="submit">Export approved</button>
+      </form>
+      <a class="btn" href="/products/new">+ New task</a>
+    </div>
+  </div>
+
+  {% if request.query_params.get("exported") %}
+    <div class="toast" id="toast-exported">Exported to <code>data/approved_products.csv</code></div>
+    <script>
+      setTimeout(() => {
+        const el = document.getElementById("toast-exported");
+        if (el) el.remove();
+      }, 3000);
+    </script>
+  {% endif %}
+
+  {% if not items %}
+    <div class="card">
+      <p>Пока нет задач. Создай первую.</p>
+      <a class="btn" href="/products/new">Создать задачу</a>
+    </div>
+  {% else %}
+    <div class="card">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Status</th>
+            <th>SKU</th>
+            <th>Title</th>
+            <th>Created</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for it in items %}
+            <tr class="row-link" onclick="window.location='/products/{{ it.id }}'">
+              <td>{{ it.id }}</td>
+              <td><span class="pill">{{ it.status }}</span></td>
+              <td>{{ it.sku }}</td>
+              <td><a class="link" href="/products/{{ it.id }}" onclick="event.stopPropagation()">{{ it.title }}</a></td>
+              <td class="muted">{{ it.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+{% endblock %}
+

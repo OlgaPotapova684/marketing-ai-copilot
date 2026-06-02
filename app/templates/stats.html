@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Stats · marketing-ai-copilot{% endblock %}
+
+{% block content %}
+  <div class="pagehead">
+    <div>
+      <h1>Stats</h1>
+      <p class="muted">Метрики MVP (Product Content).</p>
+    </div>
+  </div>
+
+  <div class="grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+    <div class="card">
+      <h2>Tasks by status</h2>
+      {% if not status_counts %}
+        <p class="muted">Пока нет данных.</p>
+      {% else %}
+        <table class="table">
+          <thead>
+            <tr><th>Status</th><th>Count</th></tr>
+          </thead>
+          <tbody>
+            {% for k, v in status_counts.items() %}
+              <tr><td><span class="pill">{{ k }}</span></td><td>{{ v }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h2>Review time</h2>
+      <p class="muted">Время от <b>Generate Draft</b> до <b>Approve</b> (по audit). Без пауз «задача висела в draft».</p>
+      {% if median_review_minutes is none %}
+        <p><b>—</b></p>
+        <p class="muted">Нет пар generated → approved в audit.</p>
+      {% else %}
+        <p style="font-size: 34px; margin: 8px 0;"><b>{{ "%.1f"|format(median_review_minutes) }}</b> min</p>
+        <p class="muted">Медиана · выборка: {{ review_sample_count }}</p>
+        {% if avg_review_minutes is not none %}
+          <p class="muted">Среднее (review): {{ "%.1f"|format(avg_review_minutes) }} min</p>
+        {% endif %}
+        {% if avg_e2e_minutes is not none %}
+          <p class="muted" style="margin-top: 8px;">
+            Сквозное created → approved (с паузами): {{ "%.1f"|format(avg_e2e_minutes) }} min · n={{ approved_count }}
+          </p>
+        {% endif %}
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h2>Compliance quality</h2>
+      <p class="muted">Средний violations_count на карточку.</p>
+      {% if avg_violations is none %}
+        <p><b>—</b></p>
+        <p class="muted">Нет сгенерированных карточек.</p>
+      {% else %}
+        <p style="font-size: 34px; margin: 8px 0;"><b>{{ "%.2f"|format(avg_violations) }}</b></p>
+        <p class="muted">На выборке: {{ generated_count }}</p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h2>Token usage</h2>
+      <p class="muted">Средние total_tokens на карточку.</p>
+      {% if avg_tokens is none %}
+        <p><b>—</b></p>
+        <p class="muted">Нет сгенерированных карточек.</p>
+      {% else %}
+        <p style="font-size: 34px; margin: 8px 0;"><b>{{ "%.0f"|format(avg_tokens) }}</b></p>
+        <p class="muted">На выборке: {{ generated_count }}</p>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}
+

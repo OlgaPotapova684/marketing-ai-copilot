@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Reviews · marketing-ai-copilot{% endblock %}
+
+{% block content %}
+  <div class="pagehead">
+    <div>
+      <h1>Reviews &amp; Insights</h1>
+      <p class="muted">Загрузки CSV с отзывами и дальнейший анализ.</p>
+    </div>
+    <div>
+      <a class="btn" href="/reviews/new">+ Upload CSV</a>
+    </div>
+  </div>
+
+  {% if request.query_params.get("uploaded") %}
+    <div class="toast" id="toast-uploaded">CSV uploaded</div>
+    <script>
+      setTimeout(() => {
+        const el = document.getElementById("toast-uploaded");
+        if (el) el.remove();
+      }, 2000);
+    </script>
+  {% endif %}
+
+  {% if not items %}
+    <div class="card">
+      <p>Пока нет загрузок.</p>
+      <a class="btn" href="/reviews/new">Загрузить CSV</a>
+    </div>
+  {% else %}
+    <div class="card">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Status</th>
+            <th>SKU</th>
+            <th>Rows</th>
+            <th>File</th>
+            <th>Created</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for it in items %}
+            <tr class="row-link" onclick="window.location='/reviews/{{ it.id }}'">
+              <td>{{ it.id }}</td>
+              <td><span class="pill">{{ it.status }}</span></td>
+              <td>{{ it.sku or "—" }}</td>
+              <td>{{ it.rows_count }}</td>
+              <td class="muted"><code>{{ it.source_filename }}</code></td>
+              <td class="muted">{{ it.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+{% endblock %}
+

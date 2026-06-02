@@ -1,0 +1,276 @@
+{% extends "base.html" %}
+
+{% block title %}Product Task #{{ item.id }} · marketing-ai-copilot{% endblock %}
+
+{% block content %}
+  <div class="pagehead">
+    <div>
+      <h1>Product Task #{{ item.id }}</h1>
+      <p class="muted">SKU: <b>{{ item.sku }}</b> · Status: <span class="pill">{{ item.status }}</span></p>
+    </div>
+    <div>
+      <a class="btn secondary" href="/products">Back</a>
+    </div>
+  </div>
+
+  {% if request.query_params.get("saved") %}
+    <div class="toast" id="toast-saved">Изменения сохранены</div>
+    <script>
+      setTimeout(() => {
+        const el = document.getElementById("toast-saved");
+        if (el) el.remove();
+      }, 2500);
+    </script>
+  {% endif %}
+
+  {% if request.query_params.get("generated") %}
+    <div class="toast" id="toast-generated">Draft generated</div>
+    <script>
+      setTimeout(() => {
+        const el = document.getElementById("toast-generated");
+        if (el) el.remove();
+      }, 2500);
+    </script>
+  {% endif %}
+
+  {% if request.query_params.get("gen_error") %}
+    <div class="toast toast-error" id="toast-gen-error">
+      Ошибка генерации. Проверь `.env` (PROXYAPI_KEY/PROXYAPI_BASE_URL/MODEL) и логи в audit.
+    </div>
+    <script>
+      setTimeout(() => {
+        const el = document.getElementById("toast-gen-error");
+        if (el) el.remove();
+      }, 4000);
+    </script>
+  {% endif %}
+
+  {% if request.query_params.get("approved") %}
+    <div class="toast" id="toast-approved">Approved</div>
+    <script>
+      setTimeout(() => {
+        const el = document.getElementById("toast-approved");
+        if (el) el.remove();
+      }, 2500);
+    </script>
+  {% endif %}
+
+  {% if request.query_params.get("approve_error") %}
+    <div class="toast toast-error" id="toast-approve-error">
+      Нельзя approved: проверь чеклист и отсутствие compliance‑нарушений.
+    </div>
+    <script>
+      setTimeout(() => {
+        const el = document.getElementById("toast-approve-error");
+        if (el) el.remove();
+      }, 3500);
+    </script>
+  {% endif %}
+
+  {% if request.query_params.get("compliance_saved") %}
+    <div class="toast" id="toast-compliance-saved">Compliance checklist saved</div>
+    <script>
+      setTimeout(() => {
+        const el = document.getElementById("toast-compliance-saved");
+        if (el) el.remove();
+      }, 2000);
+    </script>
+  {% endif %}
+
+  <form class="card form" method="post" action="/products/{{ item.id }}/edit" onsubmit="handleSaveSubmit(event)">
+    <div class="form-row">
+      <label>Title *</label>
+      <input name="title" required value="{{ item.title }}" />
+    </div>
+
+    <div class="form-row">
+      <label>Brand / Line</label>
+      <input name="brand" value="{{ item.brand }}" />
+    </div>
+
+    <div class="form-row">
+      <label>Form</label>
+      <input name="form" value="{{ item.form }}" />
+    </div>
+
+    <div class="form-row">
+      <label>Ingredients (из брифа)</label>
+      <textarea name="ingredients" rows="4">{{ item.ingredients }}</textarea>
+    </div>
+
+    <div class="form-row">
+      <label>Competitor links</label>
+      <textarea name="competitor_links" rows="3">{{ item.competitor_links }}</textarea>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn" id="btn-save" type="submit">Save</button>
+      <a class="btn secondary" href="/products">Cancel</a>
+    </div>
+  </form>
+
+  <div class="card" style="margin-top: 14px;">
+    <div class="pagehead" style="margin: 0 0 8px;">
+      <div>
+        <h2 style="margin: 0;">Generated draft</h2>
+        <p class="muted" style="margin: 6px 0 0;">
+          1 кнопка = 1 запрос. Tokens: <b>{{ item.total_tokens }}</b>
+        </p>
+      </div>
+      <div>
+        <form method="post" action="/products/{{ item.id }}/generate" onsubmit="handleGenerateSubmit(event)">
+          <button class="btn" id="btn-generate" type="submit">Generate Draft</button>
+        </form>
+      </div>
+    </div>
+
+    {% if item.seo_description %}
+      <div class="kv">
+        <div class="k">Category</div>
+        <div class="v">{{ item.category }} / {{ item.subcategory }}</div>
+      </div>
+      <div class="kv">
+        <div class="k">SEO description</div>
+        <div class="v"><pre class="pre">{{ item.seo_description }}</pre></div>
+      </div>
+      <div class="kv">
+        <div class="k">Bullets</div>
+        <div class="v"><pre class="pre">{{ item.bullets }}</pre></div>
+      </div>
+      <div class="kv">
+        <div class="k">FAQ (json)</div>
+        <div class="v"><pre class="pre">{{ item.faq_json }}</pre></div>
+      </div>
+      {% if item.model_warnings %}
+        <div class="kv">
+          <div class="k">Warnings</div>
+          <div class="v"><pre class="pre">{{ item.model_warnings }}</pre></div>
+        </div>
+      {% endif %}
+    {% else %}
+      <p class="muted">Пока ничего не сгенерировано.</p>
+    {% endif %}
+  </div>
+
+  <div class="card" style="margin-top: 14px;">
+    <div class="pagehead" style="margin: 0 0 8px;">
+      <div>
+        <h2 style="margin: 0;">Compliance</h2>
+        <p class="muted" style="margin: 6px 0 0;">
+          Найдено запрещённых паттернов: <b>{{ compliance_hits|length }}</b>
+        </p>
+      </div>
+    </div>
+
+    <form method="post" action="/products/{{ item.id }}/compliance" class="checklist">
+      <label class="check">
+        <input type="checkbox" name="compliance_no_med_claims" {% if item.compliance_no_med_claims %}checked{% endif %} />
+        <span>нет медицинских обещаний</span>
+      </label>
+      <label class="check">
+        <input type="checkbox" name="compliance_ingredients_verified" {% if item.compliance_ingredients_verified %}checked{% endif %} />
+        <span>состав проверен по источнику</span>
+      </label>
+      <label class="check">
+        <input type="checkbox" name="compliance_no_fake_dosage" {% if item.compliance_no_fake_dosage %}checked{% endif %} />
+        <span>дозировки/способ применения не выдуманы</span>
+      </label>
+      <label class="check">
+        <input type="checkbox" name="compliance_no_fake_studies" {% if item.compliance_no_fake_studies %}checked{% endif %} />
+        <span>нет ссылок на несуществующие исследования</span>
+      </label>
+
+      <div class="form-actions" style="margin-top: 10px;">
+        <button class="btn secondary" type="submit">Save checklist</button>
+      </div>
+    </form>
+
+    <form method="post" action="/products/{{ item.id }}/approve" onsubmit="handleApproveSubmit(event)" style="margin-top: 10px;">
+      <button class="btn" id="btn-approve" type="submit" {% if not can_approve %}disabled{% endif %}>
+        Approve
+      </button>
+      {% if not can_approve %}
+        <span class="muted" style="margin-left: 10px; font-size: 13px;">Approve заблокирован: чеклист + 0 violations + есть draft.</span>
+      {% endif %}
+    </form>
+
+    {% if not compliance_hits %}
+      <p class="muted">Нарушений не найдено (по текущим regex‑правилам).</p>
+    {% else %}
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Match</th>
+            <th>Pattern</th>
+            <th>Span</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for h in compliance_hits %}
+            <tr>
+              <td><span class="pill pill-red">{{ h.match }}</span></td>
+              <td class="muted"><code>{{ h.pattern }}</code></td>
+              <td class="muted">{{ h.start }}–{{ h.end }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+  </div>
+
+  <div class="card" style="margin-top: 14px;">
+    <h2>Audit log</h2>
+    {% if not audit %}
+      <p class="muted">Пока нет событий.</p>
+    {% else %}
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Actor</th>
+            <th>Action</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ev in audit %}
+            <tr>
+              <td class="muted">{{ ev.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+              <td>{{ ev.actor }}</td>
+              <td><span class="pill">{{ ev.action }}</span></td>
+              <td class="muted"><code>{{ ev.details_json }}</code></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+  </div>
+
+  <script>
+    function handleSaveSubmit(e) {
+      const btn = document.getElementById("btn-save");
+      if (!btn) return true;
+      btn.disabled = true;
+      btn.dataset.prevText = btn.textContent;
+      btn.textContent = "Saving…";
+      return true;
+    }
+    function handleGenerateSubmit(e) {
+      const btn = document.getElementById("btn-generate");
+      if (!btn) return true;
+      btn.disabled = true;
+      btn.dataset.prevText = btn.textContent;
+      btn.textContent = "Generating…";
+      return true;
+    }
+    function handleApproveSubmit(e) {
+      const btn = document.getElementById("btn-approve");
+      if (!btn) return true;
+      btn.disabled = true;
+      btn.dataset.prevText = btn.textContent;
+      btn.textContent = "Approving…";
+      return true;
+    }
+  </script>
+{% endblock %}
+

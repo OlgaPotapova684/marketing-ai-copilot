@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Review batch #{{ item.id }} · marketing-ai-copilot{% endblock %}
+
+{% block content %}
+  <div class="pagehead">
+    <div>
+      <h1>Review batch #{{ item.id }}</h1>
+      <p class="muted">Status: <span class="pill">{{ item.status }}</span> · Rows: <b>{{ item.rows_count }}</b></p>
+    </div>
+    <div>
+      <a class="btn secondary" href="/reviews">Back</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="kv">
+      <div class="k">SKU</div>
+      <div class="v">{{ item.sku or "—" }}</div>
+    </div>
+    <div class="kv">
+      <div class="k">Source file</div>
+      <div class="v"><code>{{ item.source_filename }}</code></div>
+    </div>
+    <div class="kv">
+      <div class="k">Created</div>
+      <div class="v">{{ item.created_at.strftime("%Y-%m-%d %H:%M") }}</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top: 14px;">
+    <div class="pagehead" style="margin: 0 0 8px;">
+      <div>
+        <h2 style="margin: 0;">Analyze</h2>
+        <p class="muted" style="margin: 6px 0 0;">1 кнопка = 1 запрос · Tokens: <b>{{ item.total_tokens }}</b></p>
+      </div>
+      <div>
+        <form method="post" action="/reviews/{{ item.id }}/analyze" onsubmit="handleAnalyzeSubmit(event)">
+          <button class="btn" id="btn-analyze" type="submit">Analyze Reviews</button>
+        </form>
+      </div>
+    </div>
+
+    {% if request.query_params.get("exported") %}
+      <div class="toast" id="toast-exported">Exported to <code>data/weekly_insights.md</code></div>
+      <script>
+        setTimeout(() => {
+          const el = document.getElementById("toast-exported");
+          if (el) el.remove();
+        }, 3000);
+      </script>
+    {% endif %}
+    {% if request.query_params.get("export_error") %}
+      <div class="toast toast-error" id="toast-export-error">Нельзя экспортировать до Analyze.</div>
+      <script>
+        setTimeout(() => {
+          const el = document.getElementById("toast-export-error");
+          if (el) el.remove();
+        }, 3000);
+      </script>
+    {% endif %}
+
+    {% if item.report_md %}
+      <div class="form-actions" style="margin-bottom: 10px;">
+        <form method="post" action="/reviews/{{ item.id }}/export">
+          <button class="btn secondary" type="submit">Export insights</button>
+        </form>
+      </div>
+      <div class="kv">
+        <div class="k">Report (md)</div>
+        <div class="v"><pre class="pre">{{ item.report_md }}</pre></div>
+      </div>
+      <div class="kv">
+        <div class="k">Insights (json)</div>
+        <div class="v"><pre class="pre">{{ item.insights_json }}</pre></div>
+      </div>
+    {% else %}
+      <p class="muted">Пока не анализировали.</p>
+    {% endif %}
+  </div>
+
+  <div class="card" style="margin-top: 14px;">
+    <h2>Audit log</h2>
+    {% if not audit %}
+      <p class="muted">Пока нет событий.</p>
+    {% else %}
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Actor</th>
+            <th>Action</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ev in audit %}
+            <tr>
+              <td class="muted">{{ ev.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+              <td>{{ ev.actor }}</td>
+              <td><span class="pill">{{ ev.action }}</span></td>
+              <td class="muted"><code>{{ ev.details_json }}</code></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+  </div>
+
+  <script>
+    function handleAnalyzeSubmit(e) {
+      const btn = document.getElementById("btn-analyze");
+      if (!btn) return true;
+      btn.disabled = true;
+      btn.dataset.prevText = btn.textContent;
+      btn.textContent = "Analyzing…";
+      return true;
+    }
+  </script>
+{% endblock %}
+
